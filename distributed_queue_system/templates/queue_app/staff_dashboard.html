@@ -1,0 +1,229 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Staff Dashboard | QueueLink{% endblock %}
+
+{% block content %}
+<div
+    id="staff-dashboard"
+    data-status-url="{% url 'staff_queue_api' %}"
+    data-recall-url="{% url 'recall_ticket' %}"
+>
+    <section class="page-heading">
+        <div>
+            <h1>Hello, {{ request.user.username }}</h1>
+        </div>
+        <div class="heading-badges">
+            {% if not queue_open %}
+                <span class="status-badge status-inactive">Queue Closed</span>
+            {% endif %}
+            <span class="live-badge">Auto-updating</span>
+        </div>
+    </section>
+
+    <div class="stats-grid">
+        <article class="card compact-card">
+            <p class="card-label">Waiting Now</p>
+            <p class="stat-number">
+                <span id="waiting-count">{{ waiting_count }}</span>
+            </p>
+        </article>
+        <article class="card compact-card">
+            <p class="card-label">Served Today</p>
+            <p class="stat-number">
+                <span id="served-today">{{ served_today }}</span>
+            </p>
+        </article>
+        <article class="card compact-card">
+            <p class="card-label">Skipped Today</p>
+            <p class="stat-number">
+                <span id="skipped-today">{{ skipped_today }}</span>
+            </p>
+        </article>
+        <article class="card compact-card">
+            <p class="card-label">Avg. Service Time</p>
+            <p class="stat-number">
+                <span id="average-service">{{ average_service_minutes }}</span>
+                <span class="stat-caption">min</span>
+            </p>
+        </article>
+    </div>
+
+    <div class="staff-grid">
+        <section class="card current-customer-card">
+            <p class="card-label">Now Serving</p>
+            <div
+                id="serving-number"
+                class="display-number"
+                aria-live="polite"
+            >
+                {% if serving_ticket %}{{ serving_ticket.queue_number }}{% else %}--{% endif %}
+            </div>
+            <p id="serving-customer" class="serving-customer">
+                {% if serving_ticket %}
+                    {{ serving_ticket.customer.get_full_name|default:serving_ticket.customer.username }}
+                {% else %}
+                    No customer is being served.
+                {% endif %}
+            </p>
+
+            <div id="finish-controls" {% if not serving_ticket %}hidden{% endif %}>
+                <form
+                    method="post"
+                    action="{% url 'finish_ticket' %}"
+                    id="finish-ticket-form"
+                >
+                    {% csrf_token %}
+                    <input
+                        type="hidden"
+                        name="ticket_id"
+                        id="current-ticket-id"
+                        value="{% if serving_ticket %}{{ serving_ticket.id }}{% endif %}"
+                    >
+                    <div class="button-row">
+                        <button
+                            type="submit"
+                            name="action"
+                            value="served"
+                            class="btn btn-success"
+                        >
+                            Mark Served
+                        </button>
+                        <button
+                            type="submit"
+                            name="action"
+                            value="skipped"
+                            class="btn btn-muted"
+                        >
+                            Mark Skipped
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <form
+                method="post"
+                action="{% url 'call_next_customer' %}"
+                class="call-next-form"
+            >
+                {% csrf_token %}
+                <button
+                    type="submit"
+                    id="call-next-btn"
+                    class="btn btn-primary btn-full"
+                    {% if serving_ticket or waiting_count == 0 %}disabled{% endif %}
+                >
+                    Call Next Customer
+                </button>
+            </form>
+
+            <p class="small-note">
+                Finish or skip the current customer before calling the next one.
+            </p>
+        </section>
+
+        <section class="card queue-list-card">
+            <div class="card-title-row">
+                <div>
+                    <p class="card-label">Waiting Queue</p>
+                    <h2>Customers waiting</h2>
+                </div>
+                <span id="waiting-count-pill" class="count-pill">{{ waiting_count }}</span>
+            </div>
+
+            <div class="table-wrapper">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Queue Number</th>
+                            <th>Customer</th>
+                            <th>Ticket Time</th>
+                        </tr>
+                    </thead>
+                    <tbody id="waiting-table-body">
+                        {% for ticket in waiting_tickets %}
+                            <tr>
+                                <td class="strong-cell">{{ ticket.queue_number }}</td>
+                                <td>{{ ticket.customer.get_full_name|default:ticket.customer.username }}</td>
+                                <td>{{ ticket.created_at|date:"h:i A" }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr id="empty-waiting-row">
+                                <td colspan="3" class="empty-cell">No customers are waiting.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <section class="card skipped-card">
+        <div class="card-title-row">
+            <div>
+                <p class="card-label">Recently Skipped</p>
+                <h2>Return a customer to the queue</h2>
+            </div>
+            <span class="muted small-text">Skipped today</span>
+        </div>
+
+        <div class="table-wrapper">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Queue Number</th>
+                        <th>Customer</th>
+                        <th>Skipped At</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="skipped-table-body">
+                    {% for ticket in recent_skipped %}
+                        <tr>
+                            <td class="strong-cell">{{ ticket.queue_number }}</td>
+                            <td>{{ ticket.customer.get_full_name|default:ticket.customer.username }}</td>
+                            <td>{{ ticket.finished_at|date:"h:i A" }}</td>
+                            <td>
+                                <form
+                                    method="post"
+                                    action="{% url 'recall_ticket' %}"
+                                    class="inline-form"
+                                >
+                                    {% csrf_token %}
+                                    <input
+                                        type="hidden"
+                                        name="ticket_id"
+                                        value="{{ ticket.id }}"
+                                    >
+                                    <button
+                                        type="submit"
+                                        class="btn btn-small btn-outline"
+                                    >
+                                        Return to Queue
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="4" class="empty-cell">
+                                No skipped tickets today.
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <p class="poll-note">
+        Automatic update every 4 seconds. Last updated:
+        <span id="last-updated">--</span>
+        <span id="connection-note" class="connection-note" role="status"></span>
+    </p>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/staff.js' %}"></script>
+{% endblock %}

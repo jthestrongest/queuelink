@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block title %}Access Denied | QueueLink{% endblock %}
+
+{% block content %}
+<section class="card centered-card">
+    <p class="eyebrow">Access denied</p>
+    <h1>You cannot open this page</h1>
+    <p class="muted">
+        Your account does not have the role needed for this dashboard.
+        Return to your own dashboard to continue.
+    </p>
+    <a class="btn btn-primary" href="{% url 'home' %}">Go to My Dashboard</a>
+</section>
+{% endblock %}

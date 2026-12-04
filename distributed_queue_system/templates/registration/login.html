@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Log In | QueueLink{% endblock %}
+
+{% block content %}
+<div class="auth-layout">
+    <section class="card auth-card">
+        <p class="eyebrow">Welcome back</p>
+        <h1>Log in to QueueLink</h1>
+        <p class="muted">Use your customer, staff, or administrator account.</p>
+
+        <form method="post" class="auth-form" novalidate>
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+                <div class="form-errors">
+                    {% for error in form.non_field_errors %}
+                        <p>{{ error }}</p>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            {% for field in form %}
+                <div class="form-group">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {% if field.name == "password" %}
+                        <div class="password-field">
+                            {{ field }}
+                            <button
+                                type="button"
+                                class="password-toggle"
+                                data-target="{{ field.id_for_label }}"
+                                aria-label="Show password"
+                                aria-pressed="false"
+                                title="Show password"
+                            >
+                                <svg
+                                    class="icon-eye"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    aria-hidden="true"
+                                >
+                                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                    <circle cx="12" cy="12" r="3"></circle>
+                                </svg>
+                                <svg
+                                    class="icon-eye-off"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    aria-hidden="true"
+                                >
+                                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path>
+                                    <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path>
+                                    <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"></path>
+                                    <line x1="1" y1="1" x2="23" y2="23"></line>
+                                </svg>
+                            </button>
+                        </div>
+                    {% else %}
+                        {{ field }}
+                    {% endif %}
+                    {% if field.help_text %}
+                        <div class="help-text">{{ field.help_text|safe }}</div>
+                    {% endif %}
+                    {% for error in field.errors %}
+                        <p class="field-error">{{ error }}</p>
+                    {% endfor %}
+                </div>
+            {% endfor %}
+
+            {% if next %}
+                <input type="hidden" name="next" value="{{ next }}">
+            {% endif %}
+
+            <button type="submit" class="btn btn-primary btn-full">Log In</button>
+        </form>
+
+        <p class="auth-switch">
+            New customer?
+            <a href="{% url 'register' %}">Create an account</a>
+        </p>
+    </section>
+
+    <aside class="auth-info">
+        <p class="eyebrow">One queue, many devices</p>
+        <h2>Built for a shared network</h2>
+        <p>
+            Customers can use a phone while staff use a laptop. Both connect
+            to the same Django server and database.
+        </p>
+
+        <div class="role-list">
+            <div class="role-item">
+                <span class="role-icon">C</span>
+                <div>
+                    <strong>Customer</strong>
+                    <p>Get a number and watch the live queue status.</p>
+                </div>
+            </div>
+            <div class="role-item">
+                <span class="role-icon">S</span>
+                <div>
+                    <strong>Staff</strong>
+                    <p>Call the next customer and update the queue.</p>
+                </div>
+            </div>
+            <div class="role-item">
+                <span class="role-icon">A</span>
+                <div>
+                    <strong>Administrator</strong>
+                    <p>Manage accounts, records, and simple statistics.</p>
+                </div>
+            </div>
+        </div>
+
+        <p class="small-note">Queue screens refresh automatically every 4 seconds.</p>
+    </aside>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/password_toggle.js' %}?v=2"></script>
+{% endblock %}

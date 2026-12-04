@@ -1,0 +1,244 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard | QueueLink{% endblock %}
+
+{% block content %}
+<section class="page-heading">
+    <div>
+       
+        <h1>System Overview</h1>
+        <p class="muted">Manage accounts and review queue activity.</p>
+    </div>
+</section>
+
+<div class="stats-grid">
+    <article class="card compact-card">
+        <p class="card-label">Tickets Today</p>
+        <p class="stat-number">{{ stats.total_today }}</p>
+    </article>
+    <article class="card compact-card">
+        <p class="card-label">Waiting Now</p>
+        <p class="stat-number">{{ stats.waiting_now }}</p>
+    </article>
+    <article class="card compact-card">
+        <p class="card-label">Serving Now</p>
+        <p class="stat-number">{{ stats.serving_now }}</p>
+    </article>
+    <article class="card compact-card">
+        <p class="card-label">Served Today</p>
+        <p class="stat-number">{{ stats.served_today }}</p>
+    </article>
+    <article class="card compact-card">
+        <p class="card-label">Skipped Today</p>
+        <p class="stat-number">{{ stats.skipped_today }}</p>
+    </article>
+</div>
+
+<section class="card queue-controls-card">
+    <div class="card-title-row">
+        <div>
+            <p class="card-label">Queue Controls</p>
+            <h2>Service window settings</h2>
+        </div>
+        {% if queue_settings.is_open %}
+            <span class="status-badge status-active">Queue Open</span>
+        {% else %}
+            <span class="status-badge status-inactive">Queue Closed</span>
+        {% endif %}
+    </div>
+
+    <form
+        method="post"
+        action="{% url 'update_queue_settings' %}"
+        class="settings-form"
+    >
+        {% csrf_token %}
+
+        <div class="form-group checkbox-group">
+            <label class="checkbox-label" for="{{ queue_form.is_open.id_for_label }}">
+                {{ queue_form.is_open }}
+                <span>{{ queue_form.is_open.label }}</span>
+            </label>
+            <div class="help-text">
+                Uncheck to stop customers from taking new numbers. Existing
+                waiting tickets can still be served.
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="{{ queue_form.announcement.id_for_label }}">
+                {{ queue_form.announcement.label }}
+            </label>
+            {{ queue_form.announcement }}
+            <div class="help-text">
+                Shown at the top of every dashboard. Leave blank to hide it.
+            </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary">
+            Save Queue Settings
+        </button>
+    </form>
+</section>
+
+<div class="admin-grid">
+    <section class="card admin-users-card">
+        <div class="card-title-row">
+            <div>
+                <p class="card-label">Account Management</p>
+                <h2>User accounts</h2>
+            </div>
+            <span class="count-pill">{{ all_users|length }}</span>
+        </div>
+
+        <div class="table-wrapper">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Username</th>
+                        <th>Role</th>
+                        <th>Status</th>
+                        <th>Joined</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for account in all_users %}
+                        <tr>
+                            <td class="strong-cell">
+                                {{ account.username }}
+                                {% if account.pk == request.user.pk %}
+                                    <span class="subtle-label">(you)</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if account.is_superuser %}
+                                    <span class="role-label role-admin">Admin</span>
+                                {% elif account.is_staff %}
+                                    <span class="role-label role-staff">Staff</span>
+                                {% else %}
+                                    <span class="role-label role-customer">Customer</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if account.is_active %}
+                                    <span class="status-badge status-active">Active</span>
+                                {% else %}
+                                    <span class="status-badge status-inactive">Inactive</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ account.date_joined|date:"M d, Y" }}</td>
+                            <td>
+                                {% if account.pk == request.user.pk or account.is_superuser %}
+                                    <span class="muted small-text">Protected</span>
+                                {% else %}
+                                    <form
+                                        method="post"
+                                        action="{% url 'toggle_user_active' account.pk %}"
+                                        class="inline-form"
+                                    >
+                                        {% csrf_token %}
+                                        <button
+                                            type="submit"
+                                            class="btn btn-small btn-outline"
+                                        >
+                                            {% if account.is_active %}Deactivate{% else %}Activate{% endif %}
+                                        </button>
+                                    </form>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="5" class="empty-cell">No accounts found.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="card create-user-card">
+        <p class="card-label">New Account</p>
+        <h2>Create a user</h2>
+        <p class="muted">
+            Create customer or staff accounts. Administrator accounts are
+            created with <code>createsuperuser</code>.
+        </p>
+
+        <form method="post" class="auth-form">
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+                <div class="form-errors">
+                    {% for error in form.non_field_errors %}
+                        <p>{{ error }}</p>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            {% for field in form %}
+                <div class="form-group">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.help_text %}
+                        <div class="help-text">{{ field.help_text|safe }}</div>
+                    {% endif %}
+                    {% for error in field.errors %}
+                        <p class="field-error">{{ error }}</p>
+                    {% endfor %}
+                </div>
+            {% endfor %}
+
+            <button type="submit" class="btn btn-primary btn-full">
+                Create Account
+            </button>
+        </form>
+    </section>
+</div>
+
+<section class="card records-card">
+    <div class="card-title-row">
+        <div>
+            <p class="card-label">Queue Records</p>
+            <h2>Recent tickets</h2>
+        </div>
+        <span class="muted small-text">Latest 100 records</span>
+    </div>
+
+    <div class="table-wrapper">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Queue Number</th>
+                    <th>Customer</th>
+                    <th>Status</th>
+                    <th>Created</th>
+                    <th>Called</th>
+                    <th>Finished</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ticket in recent_tickets %}
+                    <tr>
+                        <td class="strong-cell">{{ ticket.queue_number }}</td>
+                        <td>{{ ticket.customer.get_full_name|default:ticket.customer.username }}</td>
+                        <td>
+                            <span class="status-badge status-{{ ticket.status }}">
+                                {{ ticket.get_status_display }}
+                            </span>
+                        </td>
+                        <td>{{ ticket.created_at|date:"M d, Y h:i A" }}</td>
+                        <td>{{ ticket.called_at|date:"h:i A"|default:"--" }}</td>
+                        <td>{{ ticket.finished_at|date:"h:i A"|default:"--" }}</td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="6" class="empty-cell">No queue records yet.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,87 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#2563eb">
+    <title>{% block title %}QueueLink | Distributed Queue System{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=2">
+</head>
+<body>
+    <header class="site-header">
+        <div class="container header-inner">
+            <a class="brand" href="{% url 'home' %}">
+                <span class="brand-mark">Q</span>
+                <span class="brand-text">
+                    <strong>QueueLink</strong>
+                    <small>Distributed Queue System</small>
+                </span>
+            </a>
+
+            <nav class="main-nav" aria-label="Main navigation">
+                {% if request.user.is_authenticated %}
+                    {% if request.user.is_superuser %}
+                        <a href="{% url 'admin_dashboard' %}">Admin Dashboard</a>
+                    {% elif request.user.is_staff %}
+                        <a href="{% url 'staff_dashboard' %}">Staff Dashboard</a>
+                    {% else %}
+                        <a href="{% url 'customer_dashboard' %}">My Queue</a>
+                    {% endif %}
+
+                    <span class="role-badge">
+                        {% if request.user.is_superuser %}
+                            Administrator
+                        {% elif request.user.is_staff %}
+                            Staff
+                        {% else %}
+                            Customer
+                        {% endif %}
+                    </span>
+
+                    <form method="post" action="{% url 'logout' %}" class="logout-form">
+                        {% csrf_token %}
+                        <button type="submit" class="nav-button">Log Out</button>
+                    </form>
+                {% else %}
+                    <a href="{% url 'login' %}">Log In</a>
+                    <a href="{% url 'register' %}" class="nav-register">Register</a>
+                {% endif %}
+            </nav>
+        </div>
+    </header>
+
+    {% if messages %}
+        <div class="container message-container" aria-live="polite">
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <div
+        class="container announcement-banner"
+        id="announcement-banner"
+        role="status"
+        {% if not announcement %}hidden{% endif %}
+    >
+        <strong>Announcement:</strong>
+        <span id="announcement-text">{{ announcement }}</span>
+    </div>
+
+    <main class="container page-content">
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="site-footer">
+        <div class="container footer-inner">
+            <span>QueueLink &copy; {% now "Y" %}</span>
+            <span>Customer, staff, and admin dashboards on one shared server.</span>
+        </div>
+    </footer>
+
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

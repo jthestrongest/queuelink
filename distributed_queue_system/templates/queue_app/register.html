@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block title %}Create Account | QueueLink{% endblock %}
+
+{% block content %}
+<div class="auth-layout">
+    <section class="card auth-card">
+        <p class="eyebrow">Customer registration</p>
+        <h1>Create your account</h1>
+        <p class="muted">
+            This form creates a customer account. Staff accounts are created
+            by an administrator.
+        </p>
+
+        <form method="post" class="auth-form" novalidate>
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+                <div class="form-errors">
+                    {% for error in form.non_field_errors %}
+                        <p>{{ error }}</p>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            {% for field in form %}
+                <div class="form-group">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.help_text %}
+                        <div class="help-text">{{ field.help_text|safe }}</div>
+                    {% endif %}
+                    {% for error in field.errors %}
+                        <p class="field-error">{{ error }}</p>
+                    {% endfor %}
+                </div>
+            {% endfor %}
+
+            <button type="submit" class="btn btn-primary btn-full">Create Account</button>
+        </form>
+
+        <p class="auth-switch">
+            Already have an account?
+            <a href="{% url 'login' %}">Log in</a>
+        </p>
+    </section>
+
+    <aside class="auth-info">
+        <p class="eyebrow">Simple steps</p>
+        <h2>How the queue works</h2>
+        <ol class="simple-steps">
+            <li>Create a customer account and log in.</li>
+            <li>Click the button to get a queue number.</li>
+            <li>Wait for staff to call your number.</li>
+            <li>The screen updates automatically. No manual refresh is needed.</li>
+        </ol>
+        <p class="small-note">
+            Keep your login details private. Only one active ticket is allowed
+            per customer.
+        </p>
+    </aside>
+</div>
+{% endblock %}

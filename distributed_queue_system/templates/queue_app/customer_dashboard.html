@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}My Queue | QueueLink{% endblock %}
+
+{% block content %}
+<div
+    id="customer-dashboard"
+    data-status-url="{% url 'customer_status_api' %}"
+>
+    <section class="page-heading">
+        <div>
+            <h1>Hello, {{ request.user.username }}</h1>
+        </div>
+        <span class="live-badge">Auto-updating</span>
+    </section>
+
+    <div class="dashboard-grid">
+        <section class="card now-serving-card">
+            <p class="card-label">Now Serving</p>
+            <div
+                id="now-serving-number"
+                class="display-number"
+                aria-live="polite"
+            >
+                {% if serving_ticket %}{{ serving_ticket.queue_number }}{% else %}--{% endif %}
+            </div>
+            <p id="now-serving-message" class="card-message">
+                {% if serving_ticket %}
+                    {% if serving_is_you %}
+                        It is your turn. Please proceed to the counter.
+                    {% else %}
+                        Please watch for your number.
+                    {% endif %}
+                {% else %}
+                    No ticket is being served right now.
+                {% endif %}
+            </p>
+        </section>
+
+        <section class="card my-ticket-card">
+            <div class="card-title-row">
+                <p class="card-label">My Ticket</p>
+                <span
+                    id="my-status"
+                    class="status-badge status-{% if display_ticket %}{{ display_ticket.status }}{% else %}none{% endif %}"
+                >
+                    {% if display_ticket %}{{ display_ticket.get_status_display }}{% else %}No ticket{% endif %}
+                </span>
+            </div>
+
+            <div
+                id="my-ticket-number"
+                class="display-number display-number-small"
+                aria-live="polite"
+            >
+                {% if display_ticket %}{{ display_ticket.queue_number }}{% else %}--{% endif %}
+            </div>
+
+            <p id="my-ticket-message" class="card-message">
+                {% if active_ticket %}
+                    {% if active_ticket.status == "waiting" %}
+                        You are number {{ position }} in line. Estimated wait:
+                        about {{ estimated_wait_minutes }} minutes. Please wait
+                        for your number.
+                    {% else %}
+                        It is your turn. Please proceed to the counter.
+                    {% endif %}
+                {% elif display_ticket %}
+                    Your last ticket was {{ display_ticket.get_status_display|lower }}.
+                    You can get a new number.
+                {% else %}
+                    You do not have a ticket yet. Click below to join the queue.
+                {% endif %}
+            </p>
+
+            <form
+                method="post"
+                action="{% url 'take_ticket' %}"
+                id="take-ticket-form"
+                {% if not can_take_ticket %}hidden{% endif %}
+            >
+                {% csrf_token %}
+                <button type="submit" class="btn btn-primary btn-full">
+                    Get Queue Number
+                </button>
+            </form>
+
+            <form
+                method="post"
+                action="{% url 'cancel_ticket' %}"
+                id="cancel-ticket-form"
+                {% if not active_ticket or active_ticket.status != "waiting" %}hidden{% endif %}
+            >
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline btn-full">
+                    Cancel My Ticket
+                </button>
+            </form>
+
+            <p
+                id="queue-closed-note"
+                class="queue-closed-note"
+                {% if queue_open %}hidden{% endif %}
+            >
+                The queue is currently closed. You cannot get a new number
+                right now.
+            </p>
+        </section>
+    </div>
+
+    <div class="dashboard-grid lower-grid">
+        <section class="card">
+            <p class="card-label">Waiting in line</p>
+            <p class="stat-number">
+                <span id="waiting-count">{{ waiting_count }}</span>
+                <span class="stat-caption">in queue</span>
+            </p>
+            <p class="muted">
+                This is the number of customers currently waiting to be called.
+            </p>
+            <p class="estimate-line">
+                Your estimated wait:
+                <strong id="estimated-wait">
+                    {% if estimated_wait_minutes %}about {{ estimated_wait_minutes }} min{% else %}--{% endif %}
+                </strong>
+            </p>
+        </section>
+
+        <section class="card">
+            <p class="card-label">How it works</p>
+            <ol class="simple-steps compact-steps">
+                <li>Get a queue number.</li>
+                <li>Watch the Now Serving card.</li>
+                <li>Go to the counter when your number is called.</li>
+                <li>Staff will mark your ticket as served.</li>
+            </ol>
+        </section>
+    </div>
+
+    <p class="poll-note">
+        Automatic update every 4 seconds. Last updated:
+        <span id="last-updated">--</span>
+        <span id="connection-note" class="connection-note" role="status"></span>
+    </p>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/customer.js' %}"></script>
+{% endblock %}
